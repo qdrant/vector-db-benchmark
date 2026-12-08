@@ -6,9 +6,6 @@ on:
       with_payload:
         description: 'Flag that controls whether to search with or without payload (false or true)'
         default: false
-  schedule:
-    # Run every 4 hours
-    - cron: "0 */4 * * *"
 
 # Restrict to only running this workflow one at a time.
 # Any new runs will be queued until the previous run is complete.
