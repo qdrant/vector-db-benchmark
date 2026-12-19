@@ -54,7 +54,7 @@ class RedisUploader(BaseUploader):
                     for k, v in meta.items()
                     if isinstance(v, dict)
                 }
-            cls.client.hset(
+            p.hset(
                 str(idx),
                 mapping={
                     "vector": np.array(vec).astype(np.float32).tobytes(),
