@@ -93,9 +93,13 @@ class BaseClient:
         reader = dataset.get_reader(execution_params.get("normalize", False))
 
         if skip_if_exists:
-            glob_pattern = f"{self.name}-{dataset.config.name}-search-*-*.json"
-            existing_results = list(RESULTS_DIR.glob(glob_pattern))
-            if len(existing_results) == len(self.searchers):
+            prefix = f"{self.name}-{dataset.config.name}-search-"
+            # Repeated runs can leave several timestamped files for one search.
+            existing_ids = {
+                path.name[len(prefix) :].partition("-")[0]
+                for path in RESULTS_DIR.glob(f"{prefix}*-*.json")
+            }
+            if all(str(i) in existing_ids for i in range(len(self.searchers))):
                 print(
                     f"Skipping run for {self.name} since it already ran {len(self.searchers)} search configs previously"
                 )
