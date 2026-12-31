@@ -1,4 +1,6 @@
 import fnmatch
+import os
+import sys
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
@@ -60,7 +62,9 @@ def run(
                     )
                 dataset.download()
 
-                with ThreadPoolExecutor(max_workers=1) as executor:
+                executor = ThreadPoolExecutor(max_workers=1)
+                timed_out = False
+                try:
                     future = executor.submit(
                         client.run_experiment,
                         dataset,
@@ -72,15 +76,26 @@ def run(
                     try:
                         future.result(timeout=timeout)
                     except FuturesTimeoutError:
+                        timed_out = True
                         # If the timeout is reached, the server might be still in the
                         # middle of some background processing, like creating the index.
                         # Next experiment should not be launched. It's better to reset
                         # the server state manually.
                         print(
                             f"Timed out {engine_name} - {dataset_name}, "
-                            f"exceeded {timeout} seconds"
+                            f"exceeded {timeout} seconds",
+                            flush=True,
                         )
-                        exit(2)
+                        # A running worker cannot be cancelled and Python joins
+                        # ThreadPoolExecutor workers at interpreter exit, so exit
+                        # the process directly instead of waiting for the worker.
+                        executor.shutdown(wait=False, cancel_futures=True)
+                        sys.stdout.flush()
+                        sys.stderr.flush()
+                        os._exit(2)
+                finally:
+                    if not timed_out:
+                        executor.shutdown(wait=True)
                 client.delete_client()
             except IncompatibilityError as e:
                 print(
