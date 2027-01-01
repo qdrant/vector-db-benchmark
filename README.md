@@ -86,6 +86,15 @@ Each step in the benchmark process is using a dedicated configuration's path:
 
 Exact values of the parameters are individual for each engine.
 
+Set a positive numeric `target_qps` in a search configuration to schedule arrivals
+at a fixed rate, independent of how quickly the workers complete searches. With
+this setting, the reported search latencies (including p95 and p99) run from each
+query's scheduled arrival to completion. They include time spent waiting for an
+available worker. The results also report `mean_service_time` and `mean_wait_time`
+in seconds. The `rps` field reports observed throughput. When `target_qps` is
+unset, the benchmark runs as fast as the workers allow and reports service-time
+latency.
+
 ## How to register a dataset?
 
 Datasets are configured in the [datasets/datasets.json](./datasets/datasets.json) file.
